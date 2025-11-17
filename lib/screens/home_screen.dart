@@ -5,7 +5,6 @@ import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../models/transaction_model.dart';
 import 'charts_screen.dart';
-import 'admin_panel_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -23,15 +22,13 @@ class HomeScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mis Transacciones'),
-      ),
+      appBar: AppBar(title: const Text('Mis Transacciones')),
       drawer: Drawer(
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
             DrawerHeader(
-              decoration: BoxDecoration(color: Colors.indigo),
+              decoration: const BoxDecoration(color: Colors.indigo),
               child: Text(
                 'Hola, ${user.email}',
                 style: const TextStyle(color: Colors.white, fontSize: 20),
@@ -47,30 +44,26 @@ class HomeScreen extends StatelessWidget {
                 );
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.admin_panel_settings),
-              title: const Text('Panel de Administración'),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AdminPanelScreen()),
-                );
-              },
-            ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.logout),
               title: const Text('Cerrar sesión'),
               onTap: () async {
+                final navigator =
+                    Navigator.of(context); // guardamos el navigator
                 await auth.signOut();
-                Navigator.popUntil(context, (route) => route.isFirst);
+
+                // Redirigir de forma segura después del frame actual
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  navigator.popUntil((route) => route.isFirst);
+                });
               },
             ),
           ],
         ),
       ),
       body: StreamBuilder<List<TransactionModel>>(
-        stream: fs.streamTransactions(user.uid),
+        stream: fs.streamUserTransactions(user.uid),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());

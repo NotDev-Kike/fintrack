@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../services/firestore_service.dart';
+import '../services/auth_service.dart';
 import '../models/user_model.dart';
 
 class AdminPanelScreen extends StatelessWidget {
@@ -7,16 +9,46 @@ class AdminPanelScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final firestoreService = FirestoreService();
+    final fs = FirestoreService();
+    final auth = Provider.of<AuthService>(context, listen: false);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Panel de Administración')),
+      appBar: AppBar(
+        title: const Text('Panel Admin'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              try {
+                // Cerramos sesión
+                await auth.signOut();
+
+                // Solo navegamos si el contexto sigue montado
+                if (!context.mounted) return;
+
+                // Navegamos al login eliminando historial
+                Navigator.of(context).pushNamedAndRemoveUntil(
+                  '/login',
+                  (route) => false,
+                );
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error cerrando sesión: $e')),
+                  );
+                }
+              }
+            },
+          ),
+        ],
+      ),
       body: StreamBuilder<List<UserModel>>(
-        stream: firestoreService.streamUsers(),
+        stream: fs.streamUsers(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
+
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
           }
@@ -30,30 +62,67 @@ class AdminPanelScreen extends StatelessWidget {
             itemCount: users.length,
             itemBuilder: (context, index) {
               final user = users[index];
+
               return Card(
-                margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+                margin: const EdgeInsets.all(8),
                 child: ListTile(
                   title: Text(user.email),
-                  subtitle: Text(
-                      'Límite mensual: \$${user.monthlyLimit?.toStringAsFixed(2) ?? '0.00'}'),
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (value) async {
-                      if (value == 'reset') {
-                        await firestoreService.resetUserLimit(user.uid);
-                      } else if (value == 'delete') {
-                        await firestoreService.deleteUser(user.uid);
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Periodo: ${user.period}'),
+                      const SizedBox(height: 4),
+                      ...user.categoryLimits.entries.map(
+                        (e) =>
+                            Text('${e.key}: \$${e.value.toStringAsFixed(2)}'),
+                      ),
+                      const SizedBox(height: 4),
+                      Text('Total: \$${user.monthlyLimit.toStringAsFixed(2)}'),
+                    ],
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete, color: Colors.red),
+                    onPressed: () async {
+                      // Confirmación de eliminación
+                      final confirm = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Eliminar usuario'),
+                          content: Text(
+                              '¿Seguro que quieres eliminar a ${user.email}?'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(context).pop(false),
+                              child: const Text('Cancelar'),
+                            ),
+                            ElevatedButton(
+                              onPressed: () => Navigator.of(context).pop(true),
+                              child: const Text('Eliminar'),
+                            ),
+                          ],
+                        ),
+                      );
+
+                      if (confirm == true) {
+                        try {
+                          await fs.deleteUser(user.uid);
+
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                  content: Text(
+                                      '${user.email} eliminado correctamente')),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Error: $e')),
+                            );
+                          }
+                        }
                       }
                     },
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(
-                        value: 'reset',
-                        child: Text('Resetear límite'),
-                      ),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Text('Eliminar usuario'),
-                      ),
-                    ],
                   ),
                 ),
               );

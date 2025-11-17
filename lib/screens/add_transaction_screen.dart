@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../models/transaction_model.dart';
 import '../services/firestore_service.dart';
 import '../services/auth_service.dart';
+import '../models/transaction_model.dart';
+import '../widgets/category_dropdown.dart';
 
 class AddTransactionScreen extends StatefulWidget {
   const AddTransactionScreen({super.key});
@@ -41,7 +42,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     final fs = FirestoreService();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Añadir transacción')),
+      appBar: AppBar(title: const Text('Añadir Transacción')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -52,15 +53,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               decoration: const InputDecoration(labelText: 'Monto'),
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
+            CategoryDropdown(
               value: _category,
-              items: _categories
-                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                  .toList(),
-              onChanged: (v) {
-                if (v != null && mounted) setState(() => _category = v);
+              categories: _categories,
+              onChanged: (val) {
+                if (val != null && mounted) {
+                  setState(() => _category = val);
+                }
               },
-              decoration: const InputDecoration(labelText: 'Categoría'),
             ),
             const SizedBox(height: 8),
             Row(
@@ -68,40 +68,52 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 const Text('Tipo:'),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                    label: const Text('Gasto'),
-                    selected: _type == 'expense',
-                    onSelected: (_) {
-                      if (mounted) setState(() => _type = 'expense');
-                    }),
+                  label: const Text('Gasto'),
+                  selected: _type == 'expense',
+                  onSelected: (_) {
+                    if (mounted) {
+                      setState(() => _type = 'expense');
+                    }
+                  },
+                ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                    label: const Text('Ingreso'),
-                    selected: _type == 'income',
-                    onSelected: (_) {
-                      if (mounted) setState(() => _type = 'income');
-                    }),
+                  label: const Text('Ingreso'),
+                  selected: _type == 'income',
+                  onSelected: (_) {
+                    if (mounted) {
+                      setState(() => _type = 'income');
+                    }
+                  },
+                ),
               ],
             ),
             const SizedBox(height: 8),
             TextField(
-                controller: _noteCtrl,
-                decoration:
-                    const InputDecoration(labelText: 'Nota (opcional)')),
+              controller: _noteCtrl,
+              decoration: const InputDecoration(labelText: 'Nota (opcional)'),
+            ),
             const SizedBox(height: 8),
             Row(
               children: [
                 Text('Fecha: ${_date.toLocal().toString().split(' ')[0]}'),
                 TextButton(
-                    onPressed: () async {
-                      final picked = await showDatePicker(
-                          context: context,
-                          initialDate: _date,
-                          firstDate: DateTime(2000),
-                          lastDate: DateTime(2100));
-                      if (picked != null && mounted)
-                        setState(() => _date = picked);
-                    },
-                    child: const Text('Cambiar')),
+                  onPressed: () async {
+                    final navigator = Navigator.of(context);
+
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _date,
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100),
+                    );
+
+                    if (picked != null && mounted) {
+                      setState(() => _date = picked);
+                    }
+                  },
+                  child: const Text('Cambiar'),
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -110,50 +122,60 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             else
               ElevatedButton(
                 onPressed: () async {
+                  final navigator = Navigator.of(context);
+                  final messenger = ScaffoldMessenger.of(context);
+
                   final text = _amountCtrl.text.trim();
                   if (text.isEmpty || double.tryParse(text) == null) {
-                    if (!mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Monto inválido')));
+                    messenger.showSnackBar(
+                      const SnackBar(content: Text('Monto inválido')),
+                    );
                     return;
                   }
-                  if (mounted) setState(() => _loading = true);
+
+                  setState(() => _loading = true);
+
                   try {
                     final uid = auth.currentUser!.uid;
                     final amount = double.parse(text);
+
                     final txn = TransactionModel(
-                        id: '',
-                        amount: amount,
-                        category: _category,
-                        type: _type,
-                        note: _noteCtrl.text,
-                        date: _date);
+                      id: '',
+                      amount: amount,
+                      category: _category,
+                      type: _type,
+                      note: _noteCtrl.text,
+                      date: _date,
+                    );
+
                     await fs.addTransaction(uid, txn);
 
-                    if (txn.type == 'expense') {
-                      final double monthlyLimit =
-                          await fs.getUserMonthlyLimit(uid);
-                      if (monthlyLimit > 0) {
-                        final double totalExpenses =
-                            await fs.getMonthlyExpenses(uid, DateTime.now());
-                        if (totalExpenses > monthlyLimit && mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    if (_type == 'expense') {
+                      final monthlyLimit = await fs.getUserMonthlyLimit(uid);
+                      final totalExpenses =
+                          await fs.getMonthlyExpenses(uid, DateTime.now());
+
+                      if (monthlyLimit > 0 && totalExpenses > monthlyLimit) {
+                        messenger.showSnackBar(
+                          SnackBar(
                             content: Text(
-                                '¡Atención! Superaste tu límite mensual de \$${monthlyLimit.toStringAsFixed(2)}'),
+                              '¡Atención! Superaste tu límite mensual de \$${monthlyLimit.toStringAsFixed(2)}',
+                            ),
                             backgroundColor: Colors.red,
-                          ));
-                        }
+                          ),
+                        );
                       }
                     }
 
-                    if (!mounted) return;
-                    Navigator.of(context).pop();
+                    navigator.pop();
                   } catch (e) {
-                    if (!mounted) return;
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text('Error: $e')));
+                    messenger.showSnackBar(
+                      SnackBar(content: Text('Error: $e')),
+                    );
                   } finally {
-                    if (mounted) setState(() => _loading = false);
+                    if (mounted) {
+                      setState(() => _loading = false);
+                    }
                   }
                 },
                 child: const Text('Guardar'),

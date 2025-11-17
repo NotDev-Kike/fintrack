@@ -1,20 +1,20 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class TransactionModel {
-  final String id;
+  String id; // mutable para poder asignarlo desde FirestoreService
   final double amount;
   final String category;
-  final String type;
-  final String note;
+  final String type; // 'expense' o 'income'
   final DateTime date;
+  final String note;
 
   TransactionModel({
-    required this.id,
+    this.id = '',
     required this.amount,
     required this.category,
     required this.type,
-    required this.note,
     required this.date,
+    required this.note,
   });
 
   Map<String, dynamic> toMap() => {
@@ -41,7 +41,7 @@ class TransactionModel {
     }
 
     return TransactionModel(
-      id: data['id'] ?? '',
+      id: data['id'] ?? doc.id, // usa el doc id si no hay 'id' en el map
       amount: (data['amount'] ?? 0).toDouble(),
       category: data['category'] ?? '',
       type: data['type'] ?? 'expense',
