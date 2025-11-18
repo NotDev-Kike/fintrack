@@ -4,9 +4,17 @@ import 'package:fl_chart/fl_chart.dart';
 import '../services/firestore_service.dart';
 import '../services/auth_service.dart';
 import '../models/transaction_model.dart';
+import '../models/limit_model.dart';
 
-class ChartsScreen extends StatelessWidget {
+class ChartsScreen extends StatefulWidget {
   const ChartsScreen({super.key});
+
+  @override
+  State<ChartsScreen> createState() => _ChartsScreenState();
+}
+
+class _ChartsScreenState extends State<ChartsScreen> {
+  String _selectedPeriod = 'Mes';
 
   @override
   Widget build(BuildContext context) {
@@ -21,27 +29,68 @@ class ChartsScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Resumen Financiero')),
-      body: StreamBuilder<List<TransactionModel>>(
-        stream: fs.streamUserTransactions(user.uid),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+      appBar: AppBar(
+        title: const Text('Resumen Financiero'),
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: (value) => setState(() => _selectedPeriod = value),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'Semana', child: Text('Semana')),
+              PopupMenuItem(value: 'Mes', child: Text('Mes')),
+              PopupMenuItem(value: 'Año', child: Text('Año')),
+            ],
+            icon: const Icon(Icons.filter_list),
+          ),
+        ],
+      ),
+      body: FutureBuilder<LimitModel?>(
+        future: fs.getUserLimits(user.uid),
+        builder: (context, limitsSnapshot) {
+          if (limitsSnapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
+          final limits = limitsSnapshot.data ??
+              LimitModel(categoryLimits: {}, period: _selectedPeriod);
 
-          final txns = snapshot.data ?? [];
-          if (txns.isEmpty) {
-            return const Center(
-                child: Text('No hay transacciones para mostrar.'));
-          }
+          return StreamBuilder<List<TransactionModel>>(
+            stream: fs.streamUserTransactions(user.uid),
+            builder: (context, txnSnapshot) {
+              if (txnSnapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
 
-          return Padding(
-            padding: const EdgeInsets.all(16),
-            child: ChartsContent(txns: txns),
+              final txns = txnSnapshot.data ?? [];
+
+              // Filtrar según período
+              final now = DateTime.now();
+              final filteredTxns = txns.where((t) {
+                switch (_selectedPeriod) {
+                  case 'Semana':
+                    return t.date
+                        .isAfter(now.subtract(const Duration(days: 7)));
+                  case 'Mes':
+                    return t.date.isAfter(DateTime(now.year, now.month, 1));
+                  case 'Año':
+                    return t.date.isAfter(DateTime(now.year, 1, 1));
+                  default:
+                    return true;
+                }
+              }).toList();
+
+              if (filteredTxns.isEmpty) {
+                return const Center(
+                    child: Text('No hay transacciones para mostrar.'));
+              }
+
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: ChartsContent(
+                  txns: filteredTxns,
+                  limits: limits,
+                ),
+              );
+            },
           );
         },
       ),
@@ -51,36 +100,27 @@ class ChartsScreen extends StatelessWidget {
 
 class ChartsContent extends StatelessWidget {
   final List<TransactionModel> txns;
+  final LimitModel limits;
 
-  const ChartsContent({super.key, required this.txns});
+  ChartsContent({super.key, required this.txns, required this.limits});
+
+  final Map<String, Color> categoryColors = const {
+    'Alimentación': Color(0xFF4A90E2), // Azul fuerte
+    'Transporte': Color(0xFF50E3C2), // Verde agua
+    'Salud': Color(0xFFFF4F4F), // Rojo brillante
+    'Entretenimiento': Color(0xFFFFA726), // Naranja
+    'Salario': Color(0xFF9B59B6), // Morado
+    'General': Color(0xFF95A5A6), // Gris
+  };
 
   @override
   Widget build(BuildContext context) {
-    final Map<String, double> categoryLimits = {
-      'Alimentación': 500,
-      'Transporte': 300,
-      'Salud': 200,
-      'Entretenimiento': 150,
-      'Salario': double.infinity,
-      'General': double.infinity,
-    };
-
-    final List<Color> colors = [
-      Colors.indigo,
-      Colors.green,
-      Colors.red,
-      Colors.orange,
-      Colors.purple,
-      Colors.blue,
-      Colors.brown,
-      Colors.cyan,
-    ];
-
     double totalIncome = 0;
     double totalExpense = 0;
     final Map<String, double> categoryExpense = {};
+    final categoryLimits = limits.categoryLimits;
 
-    for (var t in txns) {
+    for (final t in txns) {
       if (t.type == 'income') {
         totalIncome += t.amount;
       } else {
@@ -98,36 +138,49 @@ class ChartsContent extends StatelessWidget {
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
-        _buildPieChart(categoryExpense, categoryLimits, colors),
+        _buildPieChart(categoryExpense, categoryLimits),
         const SizedBox(height: 16),
-        const Text('Categorías:',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        const Text(
+          'Categorías:',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
         const SizedBox(height: 8),
-        _buildCategoryIndicators(categoryExpense, categoryLimits, colors),
+        _buildCategoryIndicators(categoryExpense, categoryLimits),
       ],
     );
   }
 
-  Widget _buildPieChart(Map<String, double> categoryExpense,
-      Map<String, double> categoryLimits, List<Color> colors) {
+  Widget _buildPieChart(
+    Map<String, double> categoryExpense,
+    Map<String, double> categoryLimits,
+  ) {
     return SizedBox(
-      height: 250,
+      height: 260,
       child: PieChart(
         PieChartData(
-          sections: categoryExpense.entries.map((e) {
-            final idx = categoryExpense.keys.toList().indexOf(e.key);
+          sections: categoryExpense.entries.map((entry) {
+            final category = entry.key;
+            final value = entry.value;
+
             final exceeded =
-                e.value > (categoryLimits[e.key] ?? double.infinity);
-            final color = exceeded ? Colors.red : colors[idx % colors.length];
+                value > (categoryLimits[category] ?? double.infinity);
+
+            final color = exceeded
+                ? Colors.red
+                : categoryColors[category] ??
+                    Colors
+                        .primaries[category.hashCode % Colors.primaries.length];
+
             return PieChartSectionData(
-              value: e.value,
+              value: value,
               color: color,
-              title: '\$${e.value.toStringAsFixed(2)}',
-              radius: 70,
+              title: '\$${value.toStringAsFixed(2)}',
               titleStyle: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white),
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+              radius: 70,
             );
           }).toList(),
           sectionsSpace: 2,
@@ -137,22 +190,33 @@ class ChartsContent extends StatelessWidget {
     );
   }
 
-  Widget _buildCategoryIndicators(Map<String, double> categoryExpense,
-      Map<String, double> categoryLimits, List<Color> colors) {
+  Widget _buildCategoryIndicators(
+    Map<String, double> expense,
+    Map<String, double> limits,
+  ) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: categoryExpense.entries.map((e) {
-        final idx = categoryExpense.keys.toList().indexOf(e.key);
-        final exceeded = e.value > (categoryLimits[e.key] ?? double.infinity);
-        final color = exceeded ? Colors.red : colors[idx % colors.length];
+      children: expense.entries.map((entry) {
+        final category = entry.key;
+        final value = entry.value;
+        final exceeded = value > (limits[category] ?? double.infinity);
+
+        final color = exceeded
+            ? Colors.red
+            : categoryColors[category] ??
+                Colors.primaries[category.hashCode % Colors.primaries.length];
+
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
             children: [
               Container(width: 16, height: 16, color: color),
               const SizedBox(width: 8),
-              Text(
-                  '${e.key}: \$${e.value.toStringAsFixed(2)}${exceeded ? ' ⚠️ Límite superado!' : ''}'),
+              Expanded(
+                child: Text(
+                  '$category: \$${value.toStringAsFixed(2)}'
+                  '${exceeded ? ' ⚠️ Límite superado!' : ''}',
+                ),
+              ),
             ],
           ),
         );

@@ -16,49 +16,58 @@ class FirestoreService {
   DocumentReference<Map<String, dynamic>> _userLimitRef(String uid) =>
       getUserDocRef(uid).collection('settings').doc('limit');
 
-  // ---------------- TRANSACTIONS ----------------
-  /// Agrega una transacción; Firestore genera el ID si no existe
+  // ============================================================
+  // ---------------------- TRANSACTIONS -------------------------
+  // ============================================================
+
+  /// Agregar transacción
   Future<void> addTransaction(String uid, TransactionModel txn) async {
     final docRef = txn.id.isNotEmpty
         ? _userTxnsRef(uid).doc(txn.id)
-        : _userTxnsRef(uid).doc(); // Firestore genera ID automáticamente
-    txn.id = docRef.id; // Asignamos el ID generado
+        : _userTxnsRef(uid).doc();
+
+    txn.id = docRef.id;
     await docRef.set(txn.toMap());
   }
 
+  /// Actualizar transacción
   Future<void> updateTransaction(String uid, TransactionModel txn) async {
-    if (txn.id.isEmpty) return;
     await _userTxnsRef(uid).doc(txn.id).update(txn.toMap());
   }
 
+  /// Eliminar transacción
   Future<void> deleteTransaction(String uid, String txnId) async {
     await _userTxnsRef(uid).doc(txnId).delete();
   }
 
-  /// Stream de transacciones filtrando por tipo opcional
+  /// Stream de transacciones del usuario
   Stream<List<TransactionModel>> streamUserTransactions(String uid,
       {String? type}) {
-    Query<Map<String, dynamic>> query = _userTxnsRef(uid)
-        .orderBy('date', descending: true); // Siempre ordenamos por fecha
+    Query<Map<String, dynamic>> query =
+        _userTxnsRef(uid).orderBy('date', descending: true);
 
     if (type != null) {
       query = query.where('type', isEqualTo: type);
     }
 
-    return query.snapshots().map((snap) =>
-        snap.docs.map((doc) => TransactionModel.fromDoc(doc)).toList());
+    return query.snapshots().map(
+          (snap) =>
+              snap.docs.map((doc) => TransactionModel.fromDoc(doc)).toList(),
+        );
   }
 
+  /// Total de gastos del mes
   Future<double> getMonthlyExpenses(String uid, DateTime date) async {
     final start = Timestamp.fromDate(DateTime(date.year, date.month, 1));
-    final end =
-        Timestamp.fromDate(DateTime(date.year, date.month + 1, 0, 23, 59, 59));
+    final end = Timestamp.fromDate(
+      DateTime(date.year, date.month + 1, 0, 23, 59, 59),
+    );
 
     final snapshot = await _userTxnsRef(uid)
         .where('type', isEqualTo: 'expense')
         .where('date', isGreaterThanOrEqualTo: start)
         .where('date', isLessThanOrEqualTo: end)
-        .orderBy('date', descending: true) // Necesario para el índice
+        .orderBy('date', descending: true)
         .get();
 
     double total = 0.0;
@@ -69,7 +78,10 @@ class FirestoreService {
     return total;
   }
 
-  // ---------------- LIMITS ----------------
+  // ============================================================
+  // ------------------------- LIMITS ----------------------------
+  // ============================================================
+
   Future<void> setUserLimits(String uid, LimitModel limits) async {
     await _userLimitRef(uid).set(limits.toMap());
   }
@@ -80,13 +92,18 @@ class FirestoreService {
     return LimitModel.fromMap(doc.data()!);
   }
 
+  /// Devuelve el límite mensual total del usuario
   Future<double> getUserMonthlyLimit(String uid) async {
     final limits = await getUserLimits(uid);
     if (limits == null) return 0.0;
+    // Asegurarse que el fold solo suma doubles
     return limits.categoryLimits.values.fold<double>(0.0, (a, b) => a + b);
   }
 
-  // ---------------- USERS (ADMIN) ----------------
+  // ============================================================
+  // ---------------------- USERS (ADMIN) ------------------------
+  // ============================================================
+
   Stream<List<UserModel>> streamUsers() {
     return _db.collection('users').snapshots().asyncMap((snapshot) async {
       final List<UserModel> usersList = [];
@@ -110,14 +127,16 @@ class FirestoreService {
           period = limitDoc.data()!['period'] ?? 'Mes';
         }
 
-        usersList.add(UserModel(
-          uid: uid,
-          email: data['email'] ?? '',
-          categoryLimits: catLimits,
-          period: period,
-          monthlyLimit: catLimits.values.fold<double>(0.0, (a, b) => a + b),
-          role: role,
-        ));
+        usersList.add(
+          UserModel(
+            uid: uid,
+            email: data['email'] ?? '',
+            categoryLimits: catLimits,
+            period: period,
+            monthlyLimit: catLimits.values.fold<double>(0.0, (a, b) => a + b),
+            role: role,
+          ),
+        );
       }
 
       return usersList;
@@ -140,18 +159,19 @@ class FirestoreService {
     await _userLimitRef(uid).set({
       'categoryLimits': {},
       'period': 'Mes',
-      'role': 'user',
     });
   }
 
   Future<void> createUserIfNotExists(String uid, String email) async {
     final doc = await getUserDocRef(uid).get();
+
     if (!doc.exists) {
       await getUserDocRef(uid).set({
         'email': email,
         'createdAt': FieldValue.serverTimestamp(),
         'role': 'user',
       });
+
       await setUserLimits(uid, LimitModel(categoryLimits: {}, period: 'Mes'));
     }
   }

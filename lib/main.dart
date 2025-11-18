@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'services/auth_service.dart';
+import 'services/firestore_service.dart';
+
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/admin_panel_screen.dart';
 import 'screens/add_transaction_screen.dart';
+import 'screens/user_limits_screen.dart';
+
 import 'firebase_options.dart';
 
 void main() async {
@@ -39,6 +42,7 @@ class FinTrackApp extends StatelessWidget {
           '/home': (context) => const HomeScreen(),
           '/admin': (context) => const AdminPanelScreen(),
           '/add-transaction': (context) => const AddTransactionScreen(),
+          '/user-limits': (context) => const UserLimitsScreen(),
         },
       ),
     );
@@ -48,20 +52,22 @@ class FinTrackApp extends StatelessWidget {
 class Root extends StatelessWidget {
   const Root({super.key});
 
-  Future<String> _ensureUserExists(User user) async {
-    final docRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
-    final doc = await docRef.get();
-    if (!doc.exists) {
-      await docRef.set({
-        'email': user.email,
-        'role': 'user',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      return 'user';
-    } else {
-      final data = doc.data() as Map<String, dynamic>;
-      return data['role'] ?? 'user';
-    }
+  /// 🚀 Ahora usamos FirestoreService para asegurar que el usuario exista
+  Future<String> _loadUserRole(User user) async {
+    final fs = FirestoreService();
+
+    // Si no existe, lo crea con email, role, limits, settings, etc.
+    await fs.createUserIfNotExists(user.uid, user.email ?? '');
+
+    // Ahora obtenemos su rol desde Firestore
+    final doc = await fs
+        .getUserDocRef(user.uid)
+        .get(); // más limpio que usar FirebaseFirestore directo
+
+    if (!doc.exists) return 'user';
+
+    final data = doc.data();
+    return data?['role'] ?? 'user';
   }
 
   @override
@@ -73,14 +79,12 @@ class Root extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
+              body: Center(child: CircularProgressIndicator()));
         }
 
         if (snapshot.hasError) {
           return const Scaffold(
-            body: Center(child: Text('Error de autenticación')),
-          );
+              body: Center(child: Text('Error de autenticación')));
         }
 
         final user = snapshot.data;
@@ -89,24 +93,15 @@ class Root extends StatelessWidget {
         }
 
         return FutureBuilder<String>(
-          future: _ensureUserExists(user),
+          future: _loadUserRole(user),
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
+            if (!snapshot.hasData) {
               return const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              );
-            }
-
-            if (snapshot.hasError) {
-              return Scaffold(
-                body: Center(
-                  child: Text(
-                      'Error cargando datos del usuario: ${snapshot.error}'),
-                ),
-              );
+                  body: Center(child: CircularProgressIndicator()));
             }
 
             final role = snapshot.data ?? 'user';
+
             return role == 'admin'
                 ? const AdminPanelScreen()
                 : const HomeScreen();

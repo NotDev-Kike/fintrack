@@ -1,12 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class TransactionModel {
-  String id; // mutable para poder asignarlo desde FirestoreService
-  final double amount;
-  final String category;
-  final String type; // 'expense' o 'income'
-  final DateTime date;
-  final String note;
+  String id;
+  double amount;
+  String note;
+  String category; // ahora mutable
+  String type; // ahora mutable
+  DateTime date; // ahora mutable
 
   TransactionModel({
     this.id = '',
@@ -28,10 +28,8 @@ class TransactionModel {
 
   factory TransactionModel.fromDoc(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
-
     DateTime parsedDate;
     final rawDate = data['date'];
-
     if (rawDate is Timestamp) {
       parsedDate = rawDate.toDate();
     } else if (rawDate is String) {
@@ -39,9 +37,8 @@ class TransactionModel {
     } else {
       parsedDate = DateTime.now();
     }
-
     return TransactionModel(
-      id: data['id'] ?? doc.id, // usa el doc id si no hay 'id' en el map
+      id: data['id'] ?? doc.id,
       amount: (data['amount'] ?? 0).toDouble(),
       category: data['category'] ?? '',
       type: data['type'] ?? 'expense',
