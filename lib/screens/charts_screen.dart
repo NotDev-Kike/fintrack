@@ -66,7 +66,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
                   value: 'Semana',
                   child: Row(
                     children: [
-                      Icon(Icons.calendar_view_week, 
+                      Icon(Icons.calendar_view_week,
                           color: AppColors.primary, size: 20),
                       const SizedBox(width: 8),
                       const Text('Semana'),
@@ -77,7 +77,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
                   value: 'Mes',
                   child: Row(
                     children: [
-                      Icon(Icons.calendar_today, 
+                      Icon(Icons.calendar_today,
                           color: AppColors.primary, size: 20),
                       const SizedBox(width: 8),
                       const Text('Mes'),
@@ -88,7 +88,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
                   value: 'Año',
                   child: Row(
                     children: [
-                      Icon(Icons.calendar_view_month, 
+                      Icon(Icons.calendar_view_month,
                           color: AppColors.primary, size: 20),
                       const SizedBox(width: 8),
                       const Text('Año'),
@@ -108,7 +108,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.arrow_drop_down, 
+                    const Icon(Icons.arrow_drop_down,
                         color: AppColors.textSecondary),
                   ],
                 ),
@@ -265,20 +265,24 @@ class ChartsContent extends StatelessWidget {
 
     final netBalance = totalIncome - totalExpense;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Resumen financiero
-        _buildFinancialSummary(totalIncome, totalExpense, netBalance),
-        const SizedBox(height: 24),
-        
-        // EL Grafico de pastel
-        _buildPieChartSection(categoryExpense, categoryLimits),
-        const SizedBox(height: 24),
-        
-        // Lista de categorías
-        _buildCategoryList(categoryExpense, categoryLimits),
-      ],
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Resumen financiero
+          _buildFinancialSummary(totalIncome, totalExpense, netBalance),
+          const SizedBox(height: 24),
+
+          // EL Grafico de pastel
+          _buildPieChartSection(categoryExpense, categoryLimits),
+          const SizedBox(height: 24),
+
+          // Lista de categorías
+          _buildCategoryList(categoryExpense, categoryLimits),
+          const SizedBox(
+              height: 16), // Espacio extra al final para evitar overflow
+        ],
+      ),
     );
   }
 
@@ -299,20 +303,22 @@ class ChartsContent extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildSummaryItem('Ingresos', income, AppColors.secondary, Icons.arrow_downward),
-          _buildSummaryItem('Gastos', expense, AppColors.error, Icons.arrow_upward),
           _buildSummaryItem(
-            'Balance', 
-            balance, 
-            balance >= 0 ? AppColors.secondary : AppColors.error, 
-            balance >= 0 ? Icons.trending_up : Icons.trending_down
-          ),
+              'Ingresos', income, AppColors.secondary, Icons.arrow_downward),
+          _buildSummaryItem(
+              'Gastos', expense, AppColors.error, Icons.arrow_upward),
+          _buildSummaryItem(
+              'Balance',
+              balance,
+              balance >= 0 ? AppColors.secondary : AppColors.error,
+              balance >= 0 ? Icons.trending_up : Icons.trending_down),
         ],
       ),
     );
   }
 
-  Widget _buildSummaryItem(String title, double amount, Color color, IconData icon) {
+  Widget _buildSummaryItem(
+      String title, double amount, Color color, IconData icon) {
     return Column(
       children: [
         Container(
@@ -384,8 +390,11 @@ class ChartsContent extends StatelessWidget {
                       sections: categoryExpense.entries.map((entry) {
                         final category = entry.key;
                         final value = entry.value;
-                        final exceeded = value > (categoryLimits[category] ?? double.infinity);
-                        final color = exceeded ? AppColors.error : categoryColors[category] ?? AppColors.primary;
+                        final exceeded = value >
+                            (categoryLimits[category] ?? double.infinity);
+                        final color = exceeded
+                            ? AppColors.error
+                            : categoryColors[category] ?? AppColors.primary;
 
                         return PieChartSectionData(
                           value: value,
@@ -428,7 +437,9 @@ class ChartsContent extends StatelessWidget {
         final category = entry.key;
         final value = entry.value;
         final exceeded = value > (limits[category] ?? double.infinity);
-        final color = exceeded ? AppColors.error : categoryColors[category] ?? AppColors.primary;
+        final color = exceeded
+            ? AppColors.error
+            : categoryColors[category] ?? AppColors.primary;
 
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -542,13 +553,16 @@ class ChartsContent extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: exceeded ? AppColors.error : AppColors.textPrimary,
+                          color: exceeded
+                              ? AppColors.error
+                              : AppColors.textPrimary,
                         ),
                       ),
                       if (exceeded)
                         Padding(
                           padding: const EdgeInsets.only(left: 8),
-                          child: Icon(Icons.warning, color: AppColors.error, size: 16),
+                          child: Icon(Icons.warning,
+                              color: AppColors.error, size: 16),
                         ),
                     ],
                   ),
@@ -576,8 +590,11 @@ class ChartsContent extends StatelessWidget {
                           '${percentage.toStringAsFixed(1)}%',
                           style: TextStyle(
                             fontSize: 12,
-                            color: exceeded ? AppColors.error : AppColors.textSecondary,
-                            fontWeight: exceeded ? FontWeight.w600 : FontWeight.normal,
+                            color: exceeded
+                                ? AppColors.error
+                                : AppColors.textSecondary,
+                            fontWeight:
+                                exceeded ? FontWeight.w600 : FontWeight.normal,
                           ),
                         ),
                       ],
