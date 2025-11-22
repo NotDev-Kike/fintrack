@@ -4,9 +4,9 @@ class TransactionModel {
   String id;
   double amount;
   String note;
-  String category; // ahora mutable
-  String type; // ahora mutable
-  DateTime date; // ahora mutable
+  String category;
+  String type;
+  DateTime date;
 
   TransactionModel({
     this.id = '',

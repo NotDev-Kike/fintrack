@@ -18,19 +18,16 @@ class _EditUserLimitsScreenState extends State<EditUserLimitsScreen> {
   String _period = 'Mes';
   bool _loading = false;
 
-  // Lista de periodos disponibles
   final List<String> _periodOptions = ['Mes', 'Semana'];
 
   @override
   void initState() {
     super.initState();
 
-    // Inicializamos el periodo seguro
     _period = _periodOptions.contains(widget.user.period)
         ? widget.user.period
         : 'Mes';
 
-    // Creamos controllers para cada categoría
     widget.user.categoryLimits.forEach((key, value) {
       _controllers[key] = TextEditingController(text: value.toStringAsFixed(2));
     });
@@ -68,19 +65,12 @@ class _EditUserLimitsScreenState extends State<EditUserLimitsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header informativo
               _buildUserHeader(),
               const SizedBox(height: 24),
-              
-              // Selector de período
               _buildPeriodSelector(),
               const SizedBox(height: 24),
-              
-              // Campos de límites
               _buildLimitsFields(),
               const SizedBox(height: 32),
-              
-              // Botón de guardar
               _loading ? _buildLoadingButton() : _buildSaveButton(fs),
             ],
           ),
@@ -247,15 +237,18 @@ class _EditUserLimitsScreenState extends State<EditUserLimitsScreen> {
                   ),
                   child: TextField(
                     controller: e.value,
-                    keyboardType: TextInputType.numberWithOptions(decimal: true),
+                    keyboardType:
+                        TextInputType.numberWithOptions(decimal: true),
                     style: const TextStyle(color: AppColors.textPrimary),
                     decoration: InputDecoration(
                       hintText: '0.00',
                       hintStyle: const TextStyle(color: AppColors.textHint),
                       border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 16),
                       prefixIcon: Padding(
-                        padding: const EdgeInsets.only(left: 16, top: 16, right: 8),
+                        padding:
+                            const EdgeInsets.only(left: 16, top: 16, right: 8),
                         child: Text(
                           '\$',
                           style: TextStyle(

@@ -53,14 +53,13 @@ class HomeScreen extends StatelessWidget {
         children: [
           // Header con resumen financiero
           _buildFinancialHeader(fs, user.uid),
-          
+
           // Lista de transacciones
           Expanded(
             child: _buildTransactionsList(fs, user.uid),
           ),
         ],
       ),
-
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
@@ -77,13 +76,15 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDrawer(BuildContext context, AuthService auth, String userEmail) {
+  Widget _buildDrawer(
+      BuildContext context, AuthService auth, String userEmail) {
     return Drawer(
       child: Column(
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.only(top: 60, bottom: 20, left: 20, right: 20),
+            padding:
+                const EdgeInsets.only(top: 60, bottom: 20, left: 20, right: 20),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [AppColors.primary, AppColors.primaryDark],
@@ -101,7 +102,8 @@ class HomeScreen extends StatelessWidget {
                     color: Colors.white.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(30),
                   ),
-                  child: const Icon(Icons.person, color: Colors.white, size: 30),
+                  child:
+                      const Icon(Icons.person, color: Colors.white, size: 30),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -124,7 +126,6 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
           ),
-          
           Expanded(
             child: ListView(
               padding: EdgeInsets.zero,
@@ -178,18 +179,21 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDrawerItem(BuildContext context, IconData icon, String title, 
-      VoidCallback onTap, {bool isSelected = false, Color? color}) {
+  Widget _buildDrawerItem(
+      BuildContext context, IconData icon, String title, VoidCallback onTap,
+      {bool isSelected = false, Color? color}) {
     return ListTile(
       leading: Icon(
         icon,
-        color: color ?? (isSelected ? AppColors.primary : AppColors.textSecondary),
+        color:
+            color ?? (isSelected ? AppColors.primary : AppColors.textSecondary),
         size: 22,
       ),
       title: Text(
         title,
         style: TextStyle(
-          color: color ?? (isSelected ? AppColors.primary : AppColors.textPrimary),
+          color:
+              color ?? (isSelected ? AppColors.primary : AppColors.textPrimary),
           fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
         ),
       ),
@@ -208,7 +212,7 @@ class HomeScreen extends StatelessWidget {
       builder: (context, snapshot) {
         double totalIncome = 0;
         double totalExpense = 0;
-        
+
         if (snapshot.hasData) {
           final txns = snapshot.data!;
           for (final txn in txns) {
@@ -219,7 +223,7 @@ class HomeScreen extends StatelessWidget {
             }
           }
         }
-        
+
         final balance = totalIncome - totalExpense;
 
         return Container(
@@ -259,8 +263,10 @@ class HomeScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _buildHeaderItem('Ingresos', totalIncome, Icons.arrow_downward, AppColors.secondary),
-                  _buildHeaderItem('Gastos', totalExpense, Icons.arrow_upward, AppColors.error),
+                  _buildHeaderItem('Ingresos', totalIncome,
+                      Icons.arrow_downward, AppColors.secondary),
+                  _buildHeaderItem('Gastos', totalExpense, Icons.arrow_upward,
+                      AppColors.error),
                 ],
               ),
             ],
@@ -270,7 +276,8 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeaderItem(String title, double amount, IconData icon, Color color) {
+  Widget _buildHeaderItem(
+      String title, double amount, IconData icon, Color color) {
     return Column(
       children: [
         Container(
@@ -320,7 +327,6 @@ class HomeScreen extends StatelessWidget {
           return _buildEmptyState();
         }
 
-        // Ordenar transacciones por fecha (el mas recientes primero)
         txns.sort((a, b) => b.date.compareTo(a.date));
 
         return Padding(
@@ -340,7 +346,8 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: AppColors.primary.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
@@ -360,8 +367,10 @@ class HomeScreen extends StatelessWidget {
               Expanded(
                 child: ListView.separated(
                   itemCount: txns.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) => _buildTransactionCard(context, txns[index], fs, uid),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 8),
+                  itemBuilder: (context, index) =>
+                      _buildTransactionCard(context, txns[index], fs, uid),
                 ),
               ),
             ],
@@ -371,7 +380,8 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTransactionCard(BuildContext context, TransactionModel txn, FirestoreService fs, String uid) {
+  Widget _buildTransactionCard(BuildContext context, TransactionModel txn,
+      FirestoreService fs, String uid) {
     final formattedDate = DateFormat('dd/MM/yyyy').format(txn.date);
     final isExpense = txn.type == 'expense';
 
@@ -393,7 +403,9 @@ class HomeScreen extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: isExpense ? AppColors.error.withOpacity(0.1) : AppColors.secondary.withOpacity(0.1),
+            color: isExpense
+                ? AppColors.error.withOpacity(0.1)
+                : AppColors.secondary.withOpacity(0.1),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
@@ -585,12 +597,14 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _deleteTransaction(BuildContext context, TransactionModel txn, FirestoreService fs, String uid) async {
+  Future<void> _deleteTransaction(BuildContext context, TransactionModel txn,
+      FirestoreService fs, String uid) async {
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Eliminar Transacción'),
-        content: const Text('¿Estás seguro de que quieres eliminar esta transacción? Esta acción no se puede deshacer.'),
+        content: const Text(
+            '¿Estás seguro de que quieres eliminar esta transacción? Esta acción no se puede deshacer.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -624,7 +638,8 @@ class HomeScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _showLogoutConfirmation(BuildContext context, AuthService auth) async {
+  Future<void> _showLogoutConfirmation(
+      BuildContext context, AuthService auth) async {
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

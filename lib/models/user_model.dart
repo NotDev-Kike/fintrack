@@ -4,7 +4,7 @@ class UserModel {
   final Map<String, double> categoryLimits;
   final String period;
   final double monthlyLimit;
-  final String role; // 'admin' o 'user'
+  final String role;
 
   UserModel({
     required this.uid,
@@ -12,7 +12,7 @@ class UserModel {
     required this.categoryLimits,
     required this.period,
     required this.monthlyLimit,
-    this.role = 'user', // por defecto user
+    this.role = 'user',
   });
 
   factory UserModel.fromMap(String uid, Map<String, dynamic> map) {
@@ -21,12 +21,10 @@ class UserModel {
     final rawLimits = map['categoryLimits'];
 
     if (rawLimits is Map) {
-      // Convertimos claves a string y valores a double
       rawLimits.forEach((k, v) {
         catLimits[k.toString()] = (v ?? 0).toDouble();
       });
     } else {
-      // Si viene null, lista u otro tipo, lo normalizamos vacío
       catLimits.clear();
     }
 

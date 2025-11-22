@@ -1,13 +1,12 @@
 class LimitModel {
-  final Map<String, double> categoryLimits; // Límites por categoría
-  final String period; // Semana, Mes, Año
+  final Map<String, double> categoryLimits;
+  final String period;
 
   LimitModel({
     required this.categoryLimits,
     required this.period,
   });
 
-  // Convertir a Map para Firestore
   Map<String, dynamic> toMap() {
     return {
       'categoryLimits': categoryLimits,
@@ -16,7 +15,6 @@ class LimitModel {
     };
   }
 
-  // Crear desde Map de Firestore
   factory LimitModel.fromMap(Map<String, dynamic> map) {
     final Map<String, double> catLimits = {};
     if (map['categoryLimits'] != null) {

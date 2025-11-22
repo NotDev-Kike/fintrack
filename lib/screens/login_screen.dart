@@ -47,9 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 20),
               _buildPasswordField(),
               const SizedBox(height: 32),
-              _loading
-                  ? _buildLoadingIndicator()
-                  : _buildPrimaryButton(auth),
+              _loading ? _buildLoadingIndicator() : _buildPrimaryButton(auth),
               const SizedBox(height: 16),
               _buildToggleButton(),
               const SizedBox(height: 32),
@@ -77,7 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          _isRegister 
+          _isRegister
               ? 'Registra tu cuenta para comenzar'
               : 'Inicia sesión en tu cuenta',
           style: const TextStyle(
@@ -121,7 +119,8 @@ class _LoginScreenState extends State<LoginScreen> {
               hintText: 'tu@email.com',
               hintStyle: TextStyle(color: AppColors.textHint),
               border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              contentPadding:
+                  EdgeInsets.symmetric(horizontal: 16, vertical: 16),
               prefixIcon: Icon(Icons.email_outlined, color: AppColors.primary),
             ),
             keyboardType: TextInputType.emailAddress,
@@ -164,11 +163,15 @@ class _LoginScreenState extends State<LoginScreen> {
               hintText: 'Ingresa tu contraseña',
               hintStyle: const TextStyle(color: AppColors.textHint),
               border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              prefixIcon: const Icon(Icons.lock_outline, color: AppColors.primary),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              prefixIcon:
+                  const Icon(Icons.lock_outline, color: AppColors.primary),
               suffixIcon: IconButton(
                 icon: Icon(
-                  _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                  _obscurePassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
                   color: AppColors.textSecondary,
                 ),
                 onPressed: () {
@@ -404,18 +407,17 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-// Colores para la pantalla
 class AppColors {
-  static const Color primary = Color(0xFF6366F1); // Indigo moderno
-  static const Color primaryDark = Color(0xFF4F46E5); // Indigo oscuro
-  static const Color secondary = Color(0xFF10B981); // Verde esmeralda
-  static const Color background = Color(0xFFF8FAFC); // Gris muy claro azulado
-  static const Color surface = Color(0xFFFFFFFF); // Blanco puro
-  static const Color error = Color(0xFFEF4444); // Rojo elegante
-  
-  static const Color textPrimary = Color(0xFF1E293B); // Gris oscuro casi negro
-  static const Color textSecondary = Color(0xFF64748B); // Gris medio
-  static const Color textHint = Color(0xFF94A3B8); // Gris claro
-  
-  static const Color border = Color(0xFFE2E8F0); // Borde gris claro
+  static const Color primary = Color(0xFF6366F1);
+  static const Color primaryDark = Color(0xFF4F46E5);
+  static const Color secondary = Color(0xFF10B981);
+  static const Color background = Color(0xFFF8FAFC);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color error = Color(0xFFEF4444);
+
+  static const Color textPrimary = Color(0xFF1E293B);
+  static const Color textSecondary = Color(0xFF64748B);
+  static const Color textHint = Color(0xFF94A3B8);
+
+  static const Color border = Color(0xFFE2E8F0);
 }

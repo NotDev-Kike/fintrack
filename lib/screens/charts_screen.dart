@@ -238,12 +238,12 @@ class ChartsContent extends StatelessWidget {
   });
 
   final Map<String, Color> categoryColors = const {
-    'Alimentación': Color(0xFF6366F1), // Indigo
-    'Transporte': Color(0xFF10B981), // Verde esmeralda
-    'Salud': Color(0xFFEF4444), // Rojo
-    'Entretenimiento': Color(0xFFF59E0B), // Ambar
-    'Salario': Color(0xFF8B5CF6), // Violeta
-    'General': Color(0xFF6B7280), // Gris
+    'Alimentación': Color(0xFF6366F1),
+    'Transporte': Color(0xFF10B981),
+    'Salud': Color(0xFFEF4444),
+    'Entretenimiento': Color(0xFFF59E0B),
+    'Salario': Color(0xFF8B5CF6),
+    'General': Color(0xFF6B7280),
   };
 
   @override

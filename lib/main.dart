@@ -52,17 +52,12 @@ class FinTrackApp extends StatelessWidget {
 class Root extends StatelessWidget {
   const Root({super.key});
 
-  /// 🚀 Ahora usamos FirestoreService para asegurar que el usuario exista
   Future<String> _loadUserRole(User user) async {
     final fs = FirestoreService();
 
-    // Si no existe, lo crea con email, role, limits, settings, etc.
     await fs.createUserIfNotExists(user.uid, user.email ?? '');
 
-    // Ahora obtenemos su rol desde Firestore
-    final doc = await fs
-        .getUserDocRef(user.uid)
-        .get(); // más limpio que usar FirebaseFirestore directo
+    final doc = await fs.getUserDocRef(user.uid).get();
 
     if (!doc.exists) return 'user';
 

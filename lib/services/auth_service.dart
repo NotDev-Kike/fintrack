@@ -17,7 +17,6 @@ class AuthService extends ChangeNotifier {
   final CollectionReference _users =
       FirebaseFirestore.instance.collection('users');
 
-  /// Crear usuario en Firestore si no existe
   Future<void> createUserIfNotExists(User user) async {
     final doc = await _users.doc(user.uid).get();
     if (!doc.exists) {
@@ -29,7 +28,6 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  /// Registro con email
   Future<UserCredential?> signUpWithEmail(String email, String password) async {
     try {
       final userCredential = await _auth.createUserWithEmailAndPassword(
@@ -46,7 +44,6 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  /// Login con email
   Future<UserCredential?> signInWithEmail(String email, String password) async {
     try {
       await _googleSignIn.signOut();
@@ -65,7 +62,6 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  /// Login con Google
   Future<UserCredential?> signInWithGoogle() async {
     try {
       await _googleSignIn.signOut();
@@ -91,7 +87,6 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  /// Cerrar sesión
   Future<void> signOut() async {
     try {
       await _auth.signOut();
@@ -103,7 +98,6 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  /// Refrescar token
   Future<void> refreshIdToken() async {
     if (_auth.currentUser != null) {
       await _auth.currentUser!.getIdToken(true);
@@ -111,7 +105,6 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  /// Manejo de errores
   Exception _handleFirebaseAuthError(FirebaseAuthException e) {
     String message;
     switch (e.code) {

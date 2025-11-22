@@ -48,15 +48,10 @@ class UserDetailsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Información del usuario
                 _buildUserInfo(),
                 const SizedBox(height: 24),
-                
-                // Límites del usuario
                 _buildUserLimits(),
                 const SizedBox(height: 24),
-                
-                // Transacciones
                 _buildTransactionsList(txns),
               ],
             ),
@@ -155,7 +150,8 @@ class UserDetailsScreen extends StatelessWidget {
             runSpacing: 8,
             children: user.categoryLimits.entries.map((entry) {
               return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: AppColors.background,
                   borderRadius: BorderRadius.circular(8),
@@ -241,8 +237,8 @@ class UserDetailsScreen extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: isExpense 
-                          ? AppColors.error.withOpacity(0.1) 
+                      color: isExpense
+                          ? AppColors.error.withOpacity(0.1)
                           : AppColors.secondary.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),

@@ -61,7 +61,7 @@ class _UserLimitsScreenState extends State<UserLimitsScreen> {
     final auth = Provider.of<AuthService>(context, listen: false);
     final fs = FirestoreService();
     final user = auth.currentUser;
-    
+
     if (user == null) {
       return Scaffold(
         backgroundColor: AppColors.background,
@@ -99,19 +99,12 @@ class _UserLimitsScreenState extends State<UserLimitsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Header informativo
                     _buildInfoHeader(),
                     const SizedBox(height: 24),
-                    
-                    // Selector de período
                     _buildPeriodSelector(),
                     const SizedBox(height: 24),
-                    
-                    // Campos de límites
                     _buildLimitsFields(),
                     const SizedBox(height: 32),
-                    
-                    // Botón de guardar
                     _buildSaveButton(fs, user.uid),
                   ],
                 ),
@@ -251,15 +244,18 @@ class _UserLimitsScreenState extends State<UserLimitsScreen> {
                   ),
                   child: TextField(
                     controller: _controllers[cat],
-                    keyboardType: TextInputType.numberWithOptions(decimal: true),
+                    keyboardType:
+                        TextInputType.numberWithOptions(decimal: true),
                     style: const TextStyle(color: AppColors.textPrimary),
                     decoration: InputDecoration(
                       hintText: '0.00',
                       hintStyle: const TextStyle(color: AppColors.textHint),
                       border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 16),
                       prefixIcon: Padding(
-                        padding: const EdgeInsets.only(left: 16, top: 16, right: 8),
+                        padding:
+                            const EdgeInsets.only(left: 16, top: 16, right: 8),
                         child: Text(
                           '\$',
                           style: TextStyle(
@@ -292,8 +288,8 @@ class _UserLimitsScreenState extends State<UserLimitsScreen> {
             newLimits[entry.key] = double.tryParse(entry.value.text) ?? 0.0;
           }
 
-          final limitModel = LimitModel(
-              categoryLimits: newLimits, period: _period);
+          final limitModel =
+              LimitModel(categoryLimits: newLimits, period: _period);
 
           await fs.setUserLimits(uid, limitModel);
 

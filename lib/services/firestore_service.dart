@@ -6,7 +6,6 @@ import '../models/user_model.dart';
 class FirestoreService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  // ---------------- USER DOCUMENT REFERENCE ----------------
   DocumentReference<Map<String, dynamic>> getUserDocRef(String uid) =>
       _db.collection('users').doc(uid);
 
@@ -16,11 +15,6 @@ class FirestoreService {
   DocumentReference<Map<String, dynamic>> _userLimitRef(String uid) =>
       getUserDocRef(uid).collection('settings').doc('limit');
 
-  // ============================================================
-  // ---------------------- TRANSACTIONS -------------------------
-  // ============================================================
-
-  /// Agregar transacción
   Future<void> addTransaction(String uid, TransactionModel txn) async {
     final docRef = txn.id.isNotEmpty
         ? _userTxnsRef(uid).doc(txn.id)
@@ -30,17 +24,14 @@ class FirestoreService {
     await docRef.set(txn.toMap());
   }
 
-  /// Actualizar transacción
   Future<void> updateTransaction(String uid, TransactionModel txn) async {
     await _userTxnsRef(uid).doc(txn.id).update(txn.toMap());
   }
 
-  /// Eliminar transacción
   Future<void> deleteTransaction(String uid, String txnId) async {
     await _userTxnsRef(uid).doc(txnId).delete();
   }
 
-  /// Stream de transacciones del usuario
   Stream<List<TransactionModel>> streamUserTransactions(String uid,
       {String? type}) {
     Query<Map<String, dynamic>> query =
@@ -56,7 +47,6 @@ class FirestoreService {
         );
   }
 
-  /// Total de gastos del mes
   Future<double> getMonthlyExpenses(String uid, DateTime date) async {
     final start = Timestamp.fromDate(DateTime(date.year, date.month, 1));
     final end = Timestamp.fromDate(
@@ -78,10 +68,6 @@ class FirestoreService {
     return total;
   }
 
-  // ============================================================
-  // ------------------------- LIMITS ----------------------------
-  // ============================================================
-
   Future<void> setUserLimits(String uid, LimitModel limits) async {
     await _userLimitRef(uid).set(limits.toMap());
   }
@@ -92,17 +78,12 @@ class FirestoreService {
     return LimitModel.fromMap(doc.data()!);
   }
 
-  /// Devuelve el límite mensual total del usuario
   Future<double> getUserMonthlyLimit(String uid) async {
     final limits = await getUserLimits(uid);
     if (limits == null) return 0.0;
-    // Asegurarse que el fold solo suma doubles
+
     return limits.categoryLimits.values.fold<double>(0.0, (a, b) => a + b);
   }
-
-  // ============================================================
-  // ---------------------- USERS (ADMIN) ------------------------
-  // ============================================================
 
   Stream<List<UserModel>> streamUsers() {
     return _db.collection('users').snapshots().asyncMap((snapshot) async {

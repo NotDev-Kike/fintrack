@@ -76,7 +76,7 @@ class _LimitsScreenState extends State<LimitsScreen> {
 
     if (!mounted) return;
     setState(() => _loading = false);
-    
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text('Límites guardados correctamente'),
@@ -117,19 +117,12 @@ class _LimitsScreenState extends State<LimitsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header de informacipon
               _buildInfoHeader(),
               const SizedBox(height: 24),
-              
-              // Selector de período
               _buildPeriodSelector(),
               const SizedBox(height: 24),
-              
-              // Campos de límites
               _buildLimitsFields(),
               const SizedBox(height: 32),
-              
-              // Botón de guardar
               _loading ? _buildLoadingButton() : _buildSaveButton(),
             ],
           ),
@@ -267,15 +260,18 @@ class _LimitsScreenState extends State<LimitsScreen> {
                   ),
                   child: TextField(
                     controller: _controllers[cat],
-                    keyboardType: TextInputType.numberWithOptions(decimal: true),
+                    keyboardType:
+                        TextInputType.numberWithOptions(decimal: true),
                     style: const TextStyle(color: AppColors.textPrimary),
                     decoration: InputDecoration(
                       hintText: '0.00',
                       hintStyle: const TextStyle(color: AppColors.textHint),
                       border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 16),
                       prefixIcon: Padding(
-                        padding: const EdgeInsets.only(left: 16, top: 16, right: 8),
+                        padding:
+                            const EdgeInsets.only(left: 16, top: 16, right: 8),
                         child: Text(
                           '\$',
                           style: TextStyle(
